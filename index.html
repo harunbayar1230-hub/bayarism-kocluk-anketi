@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BAYARISM — Koçluk Menü Analizi</title>
+  <style>
+    :root {
+      --bg: #080a0d;
+      --steel-1: #232832;
+      --steel-2: #12161c;
+      --steel-3: #0c0f14;
+      --line: rgba(255, 255, 255, 0.12);
+      --line-hi: rgba(255, 255, 255, 0.45);
+      --text: #f5f7fa;
+      --muted: #9aa3b2;
+      --silver: linear-gradient(135deg, #ffffff 0%, #cbd5e1 48%, #8b95a5 100%);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(ellipse at 50% -15%, rgba(210, 222, 238, 0.18), transparent 55%),
+        repeating-linear-gradient(
+          90deg,
+          rgba(255,255,255,0.015) 0px,
+          rgba(255,255,255,0.015) 1px,
+          transparent 1px,
+          transparent 6px
+        ),
+        var(--bg);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px 14px 32px;
+    }
+
+    .shell {
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      width: 100%;
+      max-width: 430px;
+      background: linear-gradient(160deg, var(--steel-1) 0%, var(--steel-2) 55%, var(--steel-3) 100%);
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      padding: 20px 18px 22px;
+      box-shadow:
+        0 30px 70px rgba(0, 0, 0, 0.78),
+        inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    }
+
+    .shell::before {
+      content: "BAYAR KOÇ";
+      position: absolute;
+      z-index: 0;
+      top: 43%;
+      left: 50%;
+      color: rgba(235, 241, 250, 0.055);
+      font-size: clamp(42px, 13vw, 62px);
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      white-space: nowrap;
+      transform: translate(-50%, -50%) rotate(-90deg);
+      pointer-events: none;
+    }
+
+    .shell > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    .top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .brand {
+      font-size: 11px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .brand-mark {
+      display: inline-grid;
+      place-items: center;
+      width: 25px;
+      height: 25px;
+      margin-right: 7px;
+      border: 1px solid rgba(255,255,255,0.28);
+      border-radius: 8px;
+      color: #f5f7fa;
+      font-size: 11px;
+      letter-spacing: 0;
+      background: linear-gradient(145deg, rgba(255,255,255,0.2), rgba(255,255,255,0.03));
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.2);
+      vertical-align: middle;
+    }
+
+    .step-tag {
+      font-size: 11px;
+      color: var(--text);
+      background: rgba(255,255,255,0.08);
+      border: 1px solid var(--line);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .progress {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin-bottom: 20px;
+    }
+
+    .bar {
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.12);
+      overflow: hidden;
+    }
+
+    .bar > i {
+      display: block;
+      height: 100%;
+      width: 0%;
+      background: var(--silver);
+      transition: width 0.35s cubic-bezier(.22,1,.36,1);
+    }
+
+    .bar.done > i { width: 100%; }
+
+    .step {
+      display: none;
+      animation: fadeSlide 0.28s ease;
+    }
+
+    .step.active { display: block; }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    h2 {
+      margin: 0 0 6px;
+      font-size: 22px;
+      letter-spacing: -0.02em;
+    }
+
+    .hint {
+      margin: 0 0 16px;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .eyebrow {
+      margin: 0 0 7px;
+      color: #d7dee8;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 11px;
+    }
+
+    .menu-opt {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: linear-gradient(145deg, rgba(255,255,255,0.06), rgba(0,0,0,0.35));
+      color: var(--text);
+      border-radius: 18px;
+      padding: 16px 14px;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .menu-opt .ico { font-size: 22px; }
+    .menu-opt .title { font-size: 14px; font-weight: 700; }
+    .menu-opt .sub { font-size: 11.5px; color: var(--muted); }
+
+    .menu-opt .detail {
+      margin-top: 4px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255,255,255,0.09);
+      color: #c4ccd8;
+      font-size: 10px;
+      line-height: 1.45;
+    }
+
+    .menu-opt .pill {
+      align-self: flex-start;
+      margin-top: 3px;
+      padding: 4px 7px;
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 999px;
+      color: #dce3ed;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .menu-opt.selected {
+      border-color: var(--line-hi);
+      background: linear-gradient(145deg, rgba(255,255,255,0.18), rgba(255,255,255,0.04));
+      box-shadow: 0 12px 26px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.25);
+      transform: translateY(-2px);
+    }
+
+    .stage {
+      display: grid;
+      grid-template-columns: 120px 1fr;
+      gap: 14px;
+      align-items: center;
+      background: rgba(0,0,0,0.32);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 14px;
+      margin-bottom: 14px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+    }
+
+    .figure-box {
+      height: 230px;
+      border-radius: 14px;
+      background: radial-gradient(circle at 50% 85%, rgba(255,255,255,0.08), transparent 70%);
+      border: 1px solid rgba(255,255,255,0.06);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 10px;
+      position: relative;
+      overflow: hidden;
+      perspective: 700px;
+    }
+
+    .figure-box::after {
+      content: "";
+      position: absolute;
+      left: 22%;
+      right: 12%;
+      bottom: 8px;
+      height: 12px;
+      border-radius: 50%;
+      background: rgba(0,0,0,0.65);
+      filter: blur(7px);
+    }
+
+    .ruler {
+      position: absolute;
+      left: 6px;
+      top: 10px;
+      bottom: 10px;
+      width: 1px;
+      background: rgba(255,255,255,0.16);
+    }
+
+    svg#bodySvg {
+      width: 92px;
+      transition: height 0.14s ease-out;
+      filter: drop-shadow(0 8px 16px rgba(0,0,0,0.65));
+      transform: rotateY(-13deg);
+      transform-origin: bottom center;
+      z-index: 1;
+    }
+
+    .figure-caption {
+      position: absolute;
+      z-index: 2;
+      right: 8px;
+      bottom: 8px;
+      color: rgba(255,255,255,0.5);
+      font-size: 8px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .readout {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .big-num {
+      font-size: 36px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1;
+    }
+
+    .big-num span { font-size: 14px; color: var(--muted); font-weight: 600; }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: #e2e8f0;
+      cursor: pointer;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .extra-panel {
+      margin-top: 14px;
+      padding: 13px;
+      border: 1px solid var(--line);
+      border-radius: 17px;
+      background: linear-gradient(145deg, rgba(255,255,255,0.055), rgba(0,0,0,0.24));
+    }
+
+    .panel-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      color: #eef2f7;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .panel-heading small {
+      color: var(--muted);
+      font-size: 9px;
+      font-weight: 600;
+    }
+
+    .mini-options {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+
+    .mini-option {
+      min-height: 40px;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 11px;
+      background: rgba(0,0,0,0.22);
+      color: #c5ccd6;
+      font: inherit;
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .mini-option.selected {
+      border-color: rgba(255,255,255,0.56);
+      background: linear-gradient(145deg, rgba(255,255,255,0.17), rgba(255,255,255,0.045));
+      color: #fff;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.15);
+    }
+
+    .day-options {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+    }
+
+    .day-option {
+      aspect-ratio: 1;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 9px;
+      background: rgba(0,0,0,0.22);
+      color: #c5ccd6;
+      font: inherit;
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .day-option.selected {
+      border-color: rgba(255,255,255,0.56);
+      background: var(--silver);
+      color: #090b0e;
+    }
+
+    .package-list {
+      display: grid;
+      gap: 9px;
+    }
+
+    .package-option {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      background: linear-gradient(145deg, rgba(255,255,255,0.055), rgba(0,0,0,0.28));
+      color: var(--text);
+      text-align: left;
+      font: inherit;
+      cursor: pointer;
+      transition: border-color .16s ease, background .16s ease, transform .16s ease;
+    }
+
+    .package-option.selected {
+      border-color: var(--line-hi);
+      background: linear-gradient(145deg, rgba(255,255,255,0.15), rgba(255,255,255,0.035));
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), 0 8px 20px rgba(0,0,0,0.22);
+      transform: translateY(-1px);
+    }
+
+    .package-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .package-name {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: .02em;
+    }
+
+    .package-badge {
+      padding: 4px 7px;
+      border: 1px solid rgba(255,255,255,.13);
+      border-radius: 999px;
+      color: #cbd4e0;
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+    }
+
+    .package-features {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 9px;
+      color: #c5ccd6;
+      font-size: 10px;
+    }
+
+    .feature {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .feature-mark {
+      display: inline-grid;
+      flex: 0 0 15px;
+      width: 15px;
+      height: 15px;
+      place-items: center;
+      border-radius: 50%;
+      color: #f5f7fa;
+      background: rgba(255,255,255,.12);
+      font-size: 9px;
+      font-weight: 900;
+    }
+
+    .feature.unavailable { color: #7e8795; }
+    .feature.unavailable .feature-mark {
+      color: #9099a6;
+      background: rgba(255,255,255,.055);
+    }
+
+    .price-panel {
+      margin-top: 13px;
+      padding: 13px;
+      border: 1px solid var(--line);
+      border-radius: 17px;
+      background: rgba(0,0,0,.24);
+    }
+
+    .price-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .price-heading small {
+      color: var(--muted);
+      font-size: 9px;
+      font-weight: 600;
+    }
+
+    .period-options {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+
+    .period-option {
+      padding: 9px 5px;
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 11px;
+      background: rgba(0,0,0,.25);
+      color: #c5ccd6;
+      font: inherit;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .period-option span, .period-option strong { display: block; }
+    .period-option span { font-size: 9px; }
+    .period-option strong { margin-top: 4px; color: #f4f6fa; font-size: 12px; }
+    .period-option.selected {
+      border-color: rgba(255,255,255,.58);
+      background: linear-gradient(145deg, rgba(255,255,255,.16), rgba(255,255,255,.045));
+      color: #fff;
+    }
+
+    .price-total {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 11px;
+      border-top: 1px solid rgba(255,255,255,.1);
+    }
+
+    .price-total span { color: var(--muted); font-size: 11px; }
+    .price-total strong { font-size: 23px; letter-spacing: -.03em; }
+    .price-note { margin: 7px 0 0; color: #8791a0; font-size: 9px; line-height: 1.4; }
+
+    .box {
+      background: rgba(0,0,0,0.32);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 12px;
+    }
+
+    .box label {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .box input {
+      width: 100%;
+      background: transparent;
+      border: 0;
+      outline: 0;
+      color: var(--text);
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .bmi-strip {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+    }
+
+    .bmi-strip strong {
+      color: #f1f4f8;
+      font-size: 12px;
+    }
+
+    .fine-print {
+      margin: 8px 2px 0;
+      color: #8791a0;
+      font-size: 10px;
+      line-height: 1.45;
+    }
+
+    .goal-note {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      margin-top: 12px;
+      padding: 11px 12px;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 14px;
+      background: rgba(255,255,255,0.035);
+      color: var(--muted);
+      font-size: 10px;
+      line-height: 1.45;
+    }
+
+    .goal-note strong {
+      display: block;
+      margin-bottom: 2px;
+      color: #f1f4f8;
+      font-size: 11px;
+    }
+
+    .goal-note-icon {
+      display: grid;
+      flex: 0 0 30px;
+      width: 30px;
+      height: 30px;
+      place-items: center;
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 10px;
+      background: rgba(255,255,255,0.07);
+    }
+
+    .summary {
+      background: rgba(0,0,0,0.38);
+      border: 1px dashed rgba(255,255,255,0.22);
+      border-radius: 18px;
+      padding: 14px;
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--text);
+      white-space: pre-line;
+      margin-top: 14px;
+    }
+
+    .nav {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .btn {
+      flex: 1;
+      border: 0;
+      border-radius: 16px;
+      padding: 14px 16px;
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.14s ease, opacity 0.15s ease;
+    }
+
+    .btn:active { transform: scale(0.98); }
+
+    .btn-ghost {
+      flex: 0 0 auto;
+      background: rgba(255,255,255,0.08);
+      color: var(--text);
+      border: 1px solid var(--line);
+    }
+
+    .btn-primary {
+      background: var(--silver);
+      color: #090b0e;
+      box-shadow: 0 12px 26px rgba(255,255,255,0.14);
+    }
+
+    .btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    @media (max-width: 360px) {
+      .shell { padding: 17px 14px 18px; }
+      .stage { grid-template-columns: 102px 1fr; gap: 10px; padding: 10px; }
+      .figure-box { height: 210px; }
+      .menu-opt { padding: 13px 11px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="top">
+      <div class="brand"><span class="brand-mark">B</span>BAYARISM · MENÜ</div>
+      <div class="step-tag" id="stepTag">Adım 1 / 5</div>
+    </div>
+
+    <div class="progress">
+      <div class="bar done"><i></i></div>
+      <div class="bar"><i></i></div>
+      <div class="bar"><i></i></div>
+      <div class="bar"><i></i></div>
+      <div class="bar"><i></i></div>
+    </div>
+
+    <section class="step active" data-step="0">
+      <p class="eyebrow">01 — Profil</p>
+      <h2>Cinsiyetini seç</h2>
+      <p class="hint">Sana uygun başlangıç profilini belirleyelim.</p>
+      <div class="cards" id="genderCards">
+        <button type="button" class="menu-opt selected" data-val="Erkek">
+          <span class="ico">◈</span>
+          <span class="title">Erkek</span>
+          <span class="sub">Üst vücut / V-taper profil</span>
+          <span class="detail">Güç, kas dengesi ve atletik görünüm odağı</span>
+          <span class="pill">Atletik profil</span>
+        </button>
+        <button type="button" class="menu-opt" data-val="Kadın">
+          <span class="ico">◇</span>
+          <span class="title">Kadın</span>
+          <span class="sub">Denge / sıkılaşma profil</span>
+          <span class="detail">Kuvvet, denge ve sürdürülebilir form odağı</span>
+          <span class="pill">Dengeli profil</span>
+        </button>
+      </div>
+      <div class="goal-note">
+        <span class="goal-note-icon">✦</span>
+        <span><strong>Kişiye özel başlangıç</strong>Seçimin yalnızca görsel profili ve koçluk özetini kişiselleştirir.</span>
+      </div>
+    </section>
+
+    <section class="step" data-step="1">
+      <p class="eyebrow">02 — Ölçü</p>
+      <h2>Boyunu ayarla</h2>
+      <p class="hint">Boyunu kaydırıcıdan seç; 3D silüet ve ölçü göstergesi anında güncellensin.</p>
+      <div class="stage">
+        <div class="figure-box">
+          <div class="ruler"></div>
+          <svg id="bodySvg" viewBox="0 0 120 260" height="190" aria-hidden="true">
+            <defs>
+              <linearGradient id="silGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#5b6472" />
+                <stop offset="28%" stop-color="#e7edf5" />
+                <stop offset="55%" stop-color="#ffffff" />
+                <stop offset="78%" stop-color="#a8b2c1" />
+                <stop offset="100%" stop-color="#414957" />
+              </linearGradient>
+              <linearGradient id="depthGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#202630" />
+                <stop offset="100%" stop-color="#657080" />
+              </linearGradient>
+              <filter id="figureShadow" x="-35%" y="-15%" width="180%" height="145%">
+                <feGaussianBlur in="SourceAlpha" stdDeviation="3" result="blur" />
+                <feOffset dx="4" dy="4" result="offsetBlur" />
+                <feComponentTransfer>
+                  <feFuncA type="linear" slope="0.55" />
+                </feComponentTransfer>
+                <feMerge>
+                  <feMergeNode />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+              <linearGradient id="shineGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#fff" stop-opacity="0" />
+                <stop offset="50%" stop-color="#fff" stop-opacity=".48" />
+                <stop offset="100%" stop-color="#fff" stop-opacity="0" />
+              </linearGradient>
+            </defs>
+            <g opacity=".8" transform="translate(5 2)" fill="url(#depthGrad)">
+              <circle cx="60" cy="24" r="14" />
+              <rect x="53" y="37" width="14" height="12" rx="5" />
+              <path id="torsoDepth" d="M32 49 Q60 45 88 49 L78 136 L42 136 Z" />
+              <path d="M32 52 L17 128 L27 131 L41 68 Z" />
+              <path d="M88 52 L103 128 L93 131 L79 68 Z" />
+              <path d="M42 136 L37 252 L54 252 L58 150 Z" />
+              <path d="M78 136 L83 252 L66 252 L62 150 Z" />
+            </g>
+            <g filter="url(#figureShadow)">
+              <circle cx="60" cy="24" r="14" fill="url(#silGrad)" />
+              <rect x="53" y="37" width="14" height="12" rx="5" fill="url(#silGrad)" />
+              <path id="torso" d="M32 49 Q60 45 88 49 L78 136 L42 136 Z" fill="url(#silGrad)" />
+              <path d="M32 52 L17 128 L27 131 L41 68 Z" fill="url(#silGrad)" />
+              <path d="M88 52 L103 128 L93 131 L79 68 Z" fill="url(#silGrad)" />
+              <path d="M42 136 L37 252 L54 252 L58 150 Z" fill="url(#silGrad)" />
+              <path d="M78 136 L83 252 L66 252 L62 150 Z" fill="url(#silGrad)" />
+              <path d="M55 51 L62 50 L64 132 L57 132 Z" fill="url(#shineGrad)" opacity=".42" />
+            </g>
+          </svg>
+          <span class="figure-caption">BAYAR · 3D</span>
+        </div>
+        <div class="readout">
+          <div class="big-num" id="heightVal">176 <span>cm</span></div>
+          <input type="range" id="heightSlider" min="145" max="205" value="176" />
+          <div class="sub" id="heightNote">Orta-uzun atletik skalada</div>
+          <div class="step-tag">Ölçü aralığı · 145–205 cm</div>
+        </div>
+      </div>
+      <div class="goal-note">
+        <span class="goal-note-icon">↕</span>
+        <span><strong>Canlı silüet önizlemesi</strong>Figür yüksekliği seçtiğin boya göre ölçeklenir; bu değer WhatsApp özetine eklenir.</span>
+      </div>
+    </section>
+
+    <section class="step" data-step="2">
+      <p class="eyebrow">03 — Vücut & rutin</p>
+      <h2>Kilo ve yaş</h2>
+      <p class="hint">Başlangıç noktanı ve sana uygun antrenman sıklığını belirleyelim.</p>
+      <div class="metrics">
+        <div class="box">
+          <label for="weightInput">Kilo (kg)</label>
+          <input type="number" id="weightInput" min="35" max="220" value="81" />
+        </div>
+        <div class="box">
+          <label for="ageInput">Yaş</label>
+          <input type="number" id="ageInput" min="14" max="90" value="27" />
+        </div>
+      </div>
+      <div class="bmi-strip">
+        <span>VKİ (BMI) Tahmini</span>
+        <strong id="bmiOut">26.1 · Orta</strong>
+      </div>
+      <p class="fine-print">VKİ yalnızca genel bir ölçüm göstergesidir; kas kütlesini ve vücut kompozisyonunu tek başına değerlendirmez.</p>
+      <div class="extra-panel">
+        <div class="panel-heading">Antrenman deneyimi <small>Birini seç</small></div>
+        <div class="mini-options" id="experienceOptions">
+          <button type="button" class="mini-option selected" data-val="Yeni başlıyorum">Yeni başlıyorum</button>
+          <button type="button" class="mini-option" data-val="1–3 yıl">1–3 yıl</button>
+          <button type="button" class="mini-option" data-val="3+ yıl">3+ yıl</button>
+        </div>
+      </div>
+      <div class="extra-panel">
+        <div class="panel-heading">Haftada kaç gün? <small>Planlama tercihi</small></div>
+        <div class="day-options" id="daysOptions" aria-label="Haftalık antrenman günü">
+          <button type="button" class="day-option" data-val="1">1</button>
+          <button type="button" class="day-option" data-val="2">2</button>
+          <button type="button" class="day-option selected" data-val="3">3</button>
+          <button type="button" class="day-option" data-val="4">4</button>
+          <button type="button" class="day-option" data-val="5">5</button>
+          <button type="button" class="day-option" data-val="6">6</button>
+          <button type="button" class="day-option" data-val="7">7</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="step" data-step="3">
+      <p class="eyebrow">04 — Koçluk hedefi</p>
+      <h2>Hedefini seç</h2>
+      <p class="hint">Önceliğini seç; koçluk yaklaşımını bu hedefe göre şekillendirelim.</p>
+      <div class="cards" id="goalCards">
+        <button type="button" class="menu-opt selected" data-val="Yağ Yakımı & Definasyon">
+          <span class="ico">🔥</span>
+          <span class="title">Yağ Yakımı</span>
+          <span class="sub">Kuru form & netlik</span>
+          <span class="detail">Kalori dengesi · kuvveti koruma · sürdürülebilir tempo</span>
+          <span class="pill">Vücut kompozisyonu</span>
+        </button>
+        <button type="button" class="menu-opt" data-val="Kas Kütlesi & Hacim">
+          <span class="ico">🏋️</span>
+          <span class="title">Kas Kütlesi</span>
+          <span class="sub">Hipertrofi & güç</span>
+          <span class="detail">Progressive overload · toparlanma · beslenme düzeni</span>
+          <span class="pill">Güç & hacim</span>
+        </button>
+        <button type="button" class="menu-opt" data-val="Hibrit Atlet & Kondisyon">
+          <span class="ico">⚡</span>
+          <span class="title">Hibrit Atlet</span>
+          <span class="sub">Ağırlık + koşu/Hyrox</span>
+          <span class="detail">Kuvvet · dayanıklılık · dengeli kondisyon</span>
+          <span class="pill">Performans</span>
+        </button>
+        <button type="button" class="menu-opt" data-val="Boks & Kondisyon">
+          <span class="ico">🥊</span>
+          <span class="title">Boks & Form</span>
+          <span class="sub">Patlayıcılık & refleks</span>
+          <span class="detail">Ayak çalışması · tempo · çeviklik ve kondisyon</span>
+          <span class="pill">Atletik kondisyon</span>
+        </button>
+      </div>
+      <div class="goal-note">
+        <span class="goal-note-icon">✦</span>
+        <span><strong>Koçluk yaklaşımı</strong>Hedefin, deneyimin ve haftalık uygunluğun birlikte değerlendirilir.</span>
+      </div>
+      <div class="summary" id="summaryBox"></div>
+    </section>
+
+    <section class="step" data-step="4">
+      <p class="eyebrow">05 — Koçluk paketi</p>
+      <h2>Sana uygun paketi seç</h2>
+      <p class="hint">Paket içeriğini ve çalışma süresini seç; tahmini toplam ücret anında güncellensin.</p>
+      <div class="package-list" id="packageOptions">
+        <button type="button" class="package-option selected" data-val="Başlangıç">
+          <span class="package-top">
+            <span class="package-name">Başlangıç</span>
+            <span class="package-badge">Temel destek</span>
+          </span>
+          <span class="package-features">
+            <span class="feature"><span class="feature-mark">✓</span>Kişiye özel antrenman programı</span>
+            <span class="feature"><span class="feature-mark">✓</span>Beslenme programı</span>
+            <span class="feature unavailable"><span class="feature-mark">×</span>Haftalık form analizi</span>
+            <span class="feature unavailable"><span class="feature-mark">×</span>Birebir görüntülü görüşme</span>
+          </span>
+        </button>
+        <button type="button" class="package-option" data-val="Standart">
+          <span class="package-top">
+            <span class="package-name">Standart</span>
+            <span class="package-badge">Düzenli takip</span>
+          </span>
+          <span class="package-features">
+            <span class="feature"><span class="feature-mark">✓</span>Kişiye özel antrenman programı</span>
+            <span class="feature"><span class="feature-mark">✓</span>Beslenme programı</span>
+            <span class="feature"><span class="feature-mark">✓</span>Haftalık form analizi</span>
+            <span class="feature unavailable"><span class="feature-mark">×</span>Birebir görüntülü görüşme</span>
+          </span>
+        </button>
+        <button type="button" class="package-option" data-val="VIP">
+          <span class="package-top">
+            <span class="package-name">VIP</span>
+            <span class="package-badge">Yakın takip</span>
+          </span>
+          <span class="package-features">
+            <span class="feature"><span class="feature-mark">✓</span>Kişiye özel antrenman programı</span>
+            <span class="feature"><span class="feature-mark">✓</span>Beslenme programı</span>
+            <span class="feature"><span class="feature-mark">✓</span>Haftalık form analizi</span>
+            <span class="feature"><span class="feature-mark">✓</span>Birebir görüntülü görüşme</span>
+          </span>
+        </button>
+      </div>
+
+      <div class="price-panel">
+        <div class="price-heading">Program süresi <small>Toplam paket ücreti</small></div>
+        <div class="period-options" id="periodOptions">
+          <button type="button" class="period-option selected" data-val="1">
+            <span>1 Aylık</span><strong>₺1.999</strong>
+          </button>
+          <button type="button" class="period-option" data-val="3">
+            <span>3 Aylık</span><strong>₺2.999</strong>
+          </button>
+          <button type="button" class="period-option" data-val="6">
+            <span>6 Aylık</span><strong>₺3.999</strong>
+          </button>
+        </div>
+        <div class="price-total">
+          <span id="selectedPlanLabel">Başlangıç · 1 Aylık</span>
+          <strong id="priceTotal">₺1.999</strong>
+        </div>
+        <p class="price-note">Gösterilen tutar seçilen program süresinin toplam paket ücretidir.</p>
+      </div>
+      <div class="summary" id="packageSummary"></div>
+    </section>
+
+    <div class="nav">
+      <button type="button" class="btn btn-ghost" id="prevBtn" disabled>Geri</button>
+      <button type="button" class="btn btn-primary" id="nextBtn">Devam Et</button>
+    </div>
+  </div>
+
+  <script>
+    const WA_NUMBER = "905074479926";
+    const steps = [...document.querySelectorAll(".step")];
+    const bars = [...document.querySelectorAll(".bar")];
+    const stepTag = document.getElementById("stepTag");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+
+    const slider = document.getElementById("heightSlider");
+    const heightVal = document.getElementById("heightVal");
+    const heightNote = document.getElementById("heightNote");
+    const bodySvg = document.getElementById("bodySvg");
+    const torso = document.getElementById("torso");
+    const weightInput = document.getElementById("weightInput");
+    const ageInput = document.getElementById("ageInput");
+    const bmiOut = document.getElementById("bmiOut");
+    const summaryBox = document.getElementById("summaryBox");
+    const packageSummary = document.getElementById("packageSummary");
+    const priceTotal = document.getElementById("priceTotal");
+    const selectedPlanLabel = document.getElementById("selectedPlanLabel");
+    const experienceOptions = document.getElementById("experienceOptions");
+    const daysOptions = document.getElementById("daysOptions");
+    const packageOptions = document.getElementById("packageOptions");
+    const periodOptions = document.getElementById("periodOptions");
+
+    let current = 0;
+    let gender = "Erkek";
+    let goal = "Yağ Yakımı & Definasyon";
+    let experience = "Yeni başlıyorum";
+    let trainingDays = "3";
+    let selectedPackage = "Başlangıç";
+    let selectedPeriod = "1";
+    const packagePrices = {
+      "Başlangıç": { "1": 1999, "3": 2999, "6": 3999 },
+      "Standart": { "1": 2999, "3": 3999, "6": 4999 },
+      "VIP": { "1": 3999, "3": 4999, "6": 5999 }
+    };
+    const periodNames = { "1": "1 Aylık", "3": "3 Aylık", "6": "6 Aylık" };
+
+    function bindGroup(id, setter) {
+      document.querySelectorAll(`#${id} .menu-opt`).forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(`#${id} .menu-opt`).forEach((b) => b.classList.remove("selected"));
+          btn.classList.add("selected");
+          setter(btn.dataset.val);
+          syncFigure();
+          syncSummary();
+        });
+      });
+    }
+
+    function syncFigure() {
+      const h = Number(slider.value);
+      heightVal.innerHTML = `${h} <span>cm</span>`;
+      const ratio = (h - 145) / (205 - 145);
+      const svgHeight = Math.round(145 + ratio * 78);
+      bodySvg.style.height = `${svgHeight}px`;
+
+      if (gender === "Erkek") {
+        torso.setAttribute("d", "M28 49 Q60 44 92 49 L77 136 L43 136 Z");
+        document.getElementById("torsoDepth").setAttribute("d", "M28 49 Q60 44 92 49 L77 136 L43 136 Z");
+      } else {
+        torso.setAttribute("d", "M36 50 Q60 47 84 50 L74 102 L86 138 L34 138 L46 102 Z");
+        document.getElementById("torsoDepth").setAttribute("d", "M36 50 Q60 47 84 50 L74 102 L86 138 L34 138 L46 102 Z");
+      }
+
+      if (h < 168) heightNote.textContent = "Kısa-orta boy skalası";
+      else if (h <= 183) heightNote.textContent = "Dengeli atletik boy skalası";
+      else heightNote.textContent = "Uzun boy / geniş kaldıraç";
+
+      const w = Number(weightInput.value) || 0;
+      const m = h / 100;
+      const bmi = w && m ? (w / (m * m)).toFixed(1) : "-";
+      let tag = "";
+      if (bmi !== "-") {
+        if (bmi < 18.5) tag = "Zayıf";
+        else if (bmi < 25) tag = "Normal";
+        else if (bmi < 30) tag = "Fazla / Kaslı";
+        else tag = "Yüksek";
+      }
+      bmiOut.textContent = bmi === "-" ? "-" : `${bmi} · ${tag}`;
+    }
+
+    function buildMessage() {
+      const h = slider.value;
+      const w = weightInput.value || "-";
+      const age = ageInput.value || "-";
+      return [
+        "Merhaba, koçluk ön analizi için yazıyorum:",
+        `• Cinsiyet: ${gender}`,
+        `• Boy: ${h} cm | Kilo: ${w} kg | Yaş: ${age}`,
+        `• Deneyim: ${experience} | Antrenman: Haftada ${trainingDays} gün`,
+        `• Hedef: ${goal}`,
+        `• Paket: ${selectedPackage} · ${periodNames[selectedPeriod]} · ${formatPrice(packagePrices[selectedPackage][selectedPeriod])}`
+      ].join("\n");
+    }
+
+    function formatPrice(amount) {
+      return `₺${amount.toLocaleString("tr-TR")}`;
+    }
+
+    function syncPackagePrice() {
+      const amount = packagePrices[selectedPackage][selectedPeriod];
+      const price = formatPrice(amount);
+      priceTotal.textContent = price;
+      selectedPlanLabel.textContent = `${selectedPackage} · ${periodNames[selectedPeriod]}`;
+      packageSummary.textContent = [
+        "Seçtiğin koçluk paketi:",
+        `• Paket: ${selectedPackage}`,
+        `• Süre: ${periodNames[selectedPeriod]}`,
+        `• Tahmini toplam ücret: ${price}`
+      ].join("\n");
+      syncSummary();
+    }
+
+    function syncSummary() {
+      summaryBox.textContent = buildMessage();
+    }
+
+    function renderStep() {
+      steps.forEach((s, i) => s.classList.toggle("active", i === current));
+      bars.forEach((b, i) => b.classList.toggle("done", i <= current));
+      stepTag.textContent = `Adım ${current + 1} / ${steps.length}`;
+      prevBtn.disabled = current === 0;
+      nextBtn.textContent = current === steps.length - 1 ? "WhatsApp’ta Aç" : "Devam Et";
+      syncSummary();
+    }
+
+    bindGroup("genderCards", (v) => (gender = v));
+    bindGroup("goalCards", (v) => (goal = v));
+    function bindMiniOptions(group, setter) {
+      group.querySelectorAll("button").forEach((button) => {
+        button.addEventListener("click", () => {
+          group.querySelectorAll("button").forEach((option) => option.classList.remove("selected"));
+          button.classList.add("selected");
+          setter(button.dataset.val);
+          syncSummary();
+        });
+      });
+    }
+    bindMiniOptions(experienceOptions, (value) => { experience = value; });
+    bindMiniOptions(daysOptions, (value) => { trainingDays = value; });
+    bindMiniOptions(packageOptions, (value) => { selectedPackage = value; syncPackagePrice(); });
+    bindMiniOptions(periodOptions, (value) => { selectedPeriod = value; syncPackagePrice(); });
+    slider.addEventListener("input", syncFigure);
+    weightInput.addEventListener("input", () => { syncFigure(); syncSummary(); });
+    ageInput.addEventListener("input", syncSummary);
+
+    prevBtn.addEventListener("click", () => {
+      if (current > 0) { current--; renderStep(); }
+    });
+
+    nextBtn.addEventListener("click", () => {
+      if (current < steps.length - 1) {
+        current++;
+        renderStep();
+      } else {
+        const url = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(buildMessage())}`;
+        window.open(url, "_blank", "noopener,noreferrer");
+      }
+    });
+
+    syncFigure();
+    syncPackagePrice();
+    renderStep();
+  </script>
+</body>
+</html>
